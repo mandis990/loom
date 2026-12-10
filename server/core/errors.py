@@ -529,6 +529,15 @@ class PreconditionFailedError(LoomServerError):
     document changed since the preview: show the person's documents again and preview
     again; and with `reason: "suppressions_full"` when a namespace already keeps 10,000
     erased people out of later syncs: remove entries no longer needed, then erase again.
+    `namespace.rollback` answers an apply with `reason: "held_writes"` while writes held to
+    its keys wait for their admission, with their count in `held_writes` and up to 20 of
+    their keys in `held_keys`: send it again once they are decided, or leave those keys out
+    of `memory_keys`. A memory write on the set, update or move path conditioned on a hash
+    (the caller's `if_match_sha256` or the op's own) and a review of a memory against the
+    caller's `if_match_sha256` (`memory.verify`, `stewardship.review`, `decision.review`)
+    answer it with `reason: "held_write"` while a write is held to its key under the
+    identity it writes (a revision's row's). The message names the held write's user: send
+    it again once `memory.get` of the key as that user answers no `held_version`.
     Any other op that answers it names the precondition in its own description, and the
     message says which one failed."""
 
