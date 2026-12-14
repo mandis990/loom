@@ -341,6 +341,7 @@ PG_ORG_BATCHES: tuple[Batch, ...] = (
     Batch("loom.knowledge_sources", (("namespace", "text"), ("name", "text"))),
     Batch("loom.knowledge_source_push", (("namespace", "text"), ("source_id", "text"))),
     Batch("loom.knowledge_mirrors", (("namespace", "text"), ("mirror", "text"))),
+    Batch("loom.memory_held_writes", (("held_id", "uuid"),)),
 )
 
 # The org-keyed Postgres tables whose rows stay, and why.
