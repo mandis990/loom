@@ -2965,6 +2965,11 @@ PG_NO_MEMORY_CONTENT: dict[str, str] = {
         "content; written `deleted` by the namespace erasure (`pg_knowledge_mirrors.forget`) "
         "and deleted with the org."
     ),
+    "loom.job_headers": (
+        "the header a shipped index's job carries: the indexer's build, settings and "
+        "stamps, no memory content; deleted with its job (ON DELETE CASCADE), which "
+        "`pg_cell_jobs.delete` deletes with the namespace's jobs."
+    ),
 }
 
 
