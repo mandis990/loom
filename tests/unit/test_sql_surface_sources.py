@@ -65,7 +65,8 @@ def _last_views() -> dict[str, tuple[int, str]]:
     """Each view as the last migration that defines it leaves it, with that file's number."""
     views: dict[str, tuple[int, str]] = {}
     for number, text in _migrations():
-        views.update((name, (number, body)) for name, body in _views(text).items())
+        for name, body in _views(text).items():
+            views[name] = (number, body)
     return views
 
 
