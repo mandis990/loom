@@ -4903,7 +4903,7 @@ export interface NotLive {
 export interface SettledNote {
   upstream_key: string;
   relation: "depends_on" | "derived_from";
-  change: "revised" | "superseded" | "retired" | "expired";
+  change: "revised" | "superseded" | "retired" | "expired" | "refuted" | "set_aside";
   changed_at: string; // date-time
   rows: SettledRow[];
 }
@@ -11822,7 +11822,7 @@ export interface MemorySearchHit {
 
 export interface UpstreamFlag {
   key: string;
-  change: "revised" | "superseded" | "retired" | "expired";
+  change: "revised" | "superseded" | "retired" | "expired" | "refuted" | "set_aside";
   changed_at: string; // date-time
   more?: number;
 }
@@ -12158,9 +12158,10 @@ export interface UpstreamChange {
   user_id: string;
   session_id: string;
   relation: "depends_on" | "derived_from";
-  change: "revised" | "superseded" | "retired" | "expired";
+  change: "revised" | "superseded" | "retired" | "expired" | "refuted" | "set_aside";
   changed_at: string; // date-time
   changed_by?: string | null;
+  cause?: UpstreamCause | null;
   successor?: SuccessorRef | null;
   since: string; // date-time
   version_then?: string | null;
@@ -12169,6 +12170,13 @@ export interface UpstreamChange {
   version_now?: string | null;
   also_settles_other_writers?: number;
   keep_call?: KeepCall | null;
+}
+
+export interface UpstreamCause {
+  kind: "experiment" | "writer" | "set_aside";
+  experiment_key?: string;
+  reason?: "priority" | "constraint" | "scope" | "premise" | "other" | null;
+  note?: string;
 }
 
 export interface SuccessorRef {
@@ -16873,6 +16881,8 @@ export interface WorklistEntry {
   upstream?: UpstreamChange | null;
   upstream_changed_rows?: number | null;
   upstream_dependents_flagged?: number | null;
+  dependent_kind?: "requirement" | "hypothesis" | "experiment" | "decision" | null;
+  dependent_state?: "refuted" | "set_aside" | null;
   open_drafts?: OpenDraftOut[] | null;
 }
 

@@ -113,9 +113,13 @@ OPEN_ENUMS = frozenset(
         "SuggestionDirection",
         "SuggestionSaidBy",
         "SuggestionType",
+        "UpstreamCauseKind",
+        "UpstreamCauseReason",
         "UpstreamChangeChange",
         "UpstreamFlagChange",
         "UseGuidanceReasonsItem",
+        "WorklistEntryDependentKind",
+        "WorklistEntryDependentState",
     }
 )
 

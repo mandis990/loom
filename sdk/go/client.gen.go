@@ -5567,6 +5567,9 @@ type UIVitalsOutput = wire.UIVitalsOutput
 // UpgradeSeparated is a model used by Loom operations.
 type UpgradeSeparated = wire.UpgradeSeparated
 
+// UpstreamCause is a model used by Loom operations.
+type UpstreamCause = wire.UpstreamCause
+
 // UpstreamChange is a model used by Loom operations.
 type UpstreamChange = wire.UpstreamChange
 
