@@ -18,11 +18,11 @@ _MADE_IN = 261
 _SOURCE = re.compile(
     rf"\b(?:{'|'.join((surface_pg.SCOPE, surface_pg.RESTRICTED, *surface_pg.TABLES))})\b"
 )
-# A view's creation, its database's name quoted or not: its name and its body. A later
-# statement that names a sql_v1 view in a form this does not read is refused.
+# A statement that creates a view, its database's name quoted or not: its name and its body
+# to the statement's end, as the migration runner sends it.
 _VIEW = re.compile(
     r"\bCREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?"
-    r"(?:`?loom`?\.)?`?(\w+)`?(.*?)(?:;|\Z)",
+    r"(?:`?loom`?\.)?`?(\w+)`?(.*)",
     re.S | re.I,
 )
 _DROP = re.compile(r"DROP\s+VIEW\b", re.I)
@@ -36,12 +36,10 @@ def _migrations() -> list[tuple[int, str]]:
 
 
 def _unread_changes(text: str) -> list[str]:
-    """The statements of `text` that name a sql_v1 view or a source and are neither a
-    creation `_VIEW` reads of one sql_v1 view, whose body may read the sources, nor a DROP
-    VIEW of sql_v1 views. A source changed would undo the boot's pointing of it at Postgres
-    and reopen the surface to the frozen ClickHouse grants; MODIFY QUERY, EXCHANGE, RENAME,
-    ATTACH, or a name spelt in a way `_VIEW` does not read, would give a view a body the
-    checks below never see."""
+    """The statements that name a sql_v1 view or a source, other than a creation `_VIEW`
+    reads of one sql_v1 view or a DROP VIEW of sql_v1 views: a source changed reopens the
+    surface to the frozen ClickHouse grants, and any other change gives a view a body the
+    checks below do not read."""
     changes = []
     for sql in split_statements(text):
         views = set(re.findall(r"\bsql_v1_\w+", sql))
@@ -54,12 +52,20 @@ def _unread_changes(text: str) -> list[str]:
     return changes
 
 
+def _views(text: str) -> dict[str, str]:
+    """The views `text` creates, each with its body, from the statements the runner sends."""
+    return {
+        made[1]: " ".join(made[2].split())
+        for sql in split_statements(text)
+        if (made := _VIEW.match(sql))
+    }
+
+
 def _last_views() -> dict[str, tuple[int, str]]:
     """Each view as the last migration that defines it leaves it, with that file's number."""
     views: dict[str, tuple[int, str]] = {}
     for number, text in _migrations():
-        for name, body in _VIEW.findall(text):
-            views[name] = (number, " ".join(body.split()))
+        views.update((name, (number, body)) for name, body in _views(text).items())
     return views
 
 
@@ -79,8 +85,17 @@ def test_later_migrations_change_a_view_only_by_creating_it_and_no_source() -> N
     ],
 )
 def test_the_checks_read_a_view_created_in_these_forms(sql: str) -> None:
-    assert [name for name, _ in _VIEW.findall(sql)] == ["sql_v1_runs"]
+    assert list(_views(sql)) == ["sql_v1_runs"]
     assert not _unread_changes(sql)
+
+
+def test_the_checks_read_a_whole_body_and_no_comment_line() -> None:
+    sql = (
+        "CREATE OR REPLACE VIEW loom.sql_v1_runs AS SELECT arrayStringConcat(['a'], '; ') AS s\n"
+        "FROM loom.runs WHERE org IN (SELECT org FROM loom.sql_access);\n"
+        "-- CREATE OR REPLACE VIEW loom.sql_v1_runs AS SELECT 1;\n"
+    )
+    assert _views(sql)["sql_v1_runs"].endswith("FROM loom.sql_access)")
 
 
 @pytest.mark.parametrize(
