@@ -327,7 +327,7 @@ def test_the_journal_files() -> None:
         "264_code_repo_removed_tokens.sql",
         "265_idempotency_handler_checks.sql",
         "266_conversation_states.sql",
-        "262_authority_copy_gate.sql",
+        "263_authority_copy_gate.sql",
     ]
 
 
