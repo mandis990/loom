@@ -227,8 +227,9 @@ export function ActiveBoard(p: {
   const identity = useIdentity();
   const myNamespaces = useStore((s) => s.myNamespaces);
   const membershipSettled = useStore((s) => s.membershipSettled);
+  const reached = useStore((s) => s.reachedNamespaces);
   const roleRead = useNamespaceRoleRead(identity.namespace);
-  const view = fleetView(myNamespaces, membershipSettled, identity.namespace);
+  const view = fleetView(myNamespaces, membershipSettled, identity.namespace, reached);
   const fleet = view.kind === "ready" ? view.fleet : null;
 
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
