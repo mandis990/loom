@@ -235,6 +235,7 @@ async def test_clickhouse_only_writes_and_reads_grants_in_clickhouse(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from server.core import grant_cache
+    from server.erasure.app import ledger_reads
     from server.identity.store import grants, namespace_census
 
     async def refused(*args: Any, **kw: Any) -> Any:
@@ -249,7 +250,8 @@ async def test_clickhouse_only_writes_and_reads_grants_in_clickhouse(
     ch = _Recorder()
     await grants.insert_rows([_row(role="viewer")], ch=ch)  # type: ignore[arg-type]
     assert ch.inserts == [("loom.namespace_grants", [_row(role="viewer")])]
-    await namespace_census.in_use("acme", "ns", [], ch=ch)  # type: ignore[arg-type]
+    pg_answered = ledger_reads.pg_answered_tables()
+    await namespace_census.in_use("acme", "ns", [], ch=ch, pg_answered=pg_answered)  # type: ignore[arg-type]
     assert "loom.namespace_grants FINAL" in ch.reads[0]
 
 
@@ -257,6 +259,7 @@ async def test_postgres_reads_the_live_grant_leg_of_in_use_from_the_head(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from server.core import mode_steps
+    from server.erasure.app import ledger_reads
     from server.erasure.store import steps_pg
     from server.identity.store import namespace_census
 
@@ -276,7 +279,8 @@ async def test_postgres_reads_the_live_grant_leg_of_in_use_from_the_head(
     assert "FROM loom.namespace_grants WHERE org = $1 AND namespace = $2 AND revoked_at" in sent[0]
     assert "FROM loom.namespace_grants WHERE org = $1 LIMIT 1" in sent[1]
     ch = _Recorder()
-    await namespace_census.in_use("acme", "ns", [], ch=ch)  # type: ignore[arg-type]
+    pg_answered = ledger_reads.pg_answered_tables()
+    await namespace_census.in_use("acme", "ns", [], ch=ch, pg_answered=pg_answered)  # type: ignore[arg-type]
     assert "namespace_grants" not in ch.reads[0]
 
 
