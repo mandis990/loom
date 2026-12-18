@@ -1853,6 +1853,9 @@ type GuidanceLifecycle = wire.GuidanceLifecycle
 // GuideRevision is a model used by Loom operations.
 type GuideRevision = wire.GuideRevision
 
+// HeldBack is a model used by Loom operations.
+type HeldBack = wire.HeldBack
+
 // HeldDocument is a model used by Loom operations.
 type HeldDocument = wire.HeldDocument
 
@@ -2857,6 +2860,9 @@ type LearningsReviewInput = wire.LearningsReviewInput
 
 // LearningsReviewOutput is the response from learnings.review.
 type LearningsReviewOutput = wire.LearningsReviewOutput
+
+// LegCoverage is a model used by Loom operations.
+type LegCoverage = wire.LegCoverage
 
 // LineRange is a model used by Loom operations.
 type LineRange = wire.LineRange
@@ -4622,6 +4628,9 @@ type RequirementRecordOutput = wire.RequirementRecordOutput
 // RequirementView is a model used by Loom operations.
 type RequirementView = wire.RequirementView
 
+// RerankLeg is a model used by Loom operations.
+type RerankLeg = wire.RerankLeg
+
 // ResolutionActionWire is a model used by Loom operations.
 type ResolutionActionWire = wire.ResolutionActionWire
 
@@ -5086,6 +5095,9 @@ type SnapshotMemoryRow = wire.SnapshotMemoryRow
 
 // SnapshotTypeRow is a model used by Loom operations.
 type SnapshotTypeRow = wire.SnapshotTypeRow
+
+// SourceCoverage is a model used by Loom operations.
+type SourceCoverage = wire.SourceCoverage
 
 // SourceDecisions is a model used by Loom operations.
 type SourceDecisions = wire.SourceDecisions
@@ -5659,6 +5671,9 @@ type ValidBasis = wire.ValidBasis
 
 // VectorIndexSkip is a model used by Loom operations.
 type VectorIndexSkip = wire.VectorIndexSkip
+
+// VectorLeg is a model used by Loom operations.
+type VectorLeg = wire.VectorLeg
 
 // VectorSearchEstimate is a model used by Loom operations.
 type VectorSearchEstimate = wire.VectorSearchEstimate
