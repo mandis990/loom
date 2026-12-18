@@ -37,7 +37,7 @@ from server.auth import (
 )
 from server.auth.delegation import Delegated
 from server.cli import bots, cell_scim, dispatch
-from server.core import grant_cache, mode_steps, pg, pg_mirrors
+from server.core import grant_cache, mode_steps, pg, pg_grants, pg_mirrors
 from server.identity.app import me_callers, me_service_accounts, token_grants
 from server.observability import otel_probes
 from server.settings import settings
@@ -506,6 +506,10 @@ async def _no_task_posted(org: str, name: str) -> bool:
     return False
 
 
+async def _no_head_held(sql: str, *args: Any) -> bool:
+    return False
+
+
 async def test_the_agent_sign_up_writes_its_token_row_in_postgres(
     accounts: _Accounts, postgres: _Recorder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -519,8 +523,15 @@ async def test_the_agent_sign_up_writes_its_token_row_in_postgres(
         async def in_use(self, *_a: Any, **_k: Any) -> bool:
             return False
 
+    granted: list[dict[str, Any]] = []
+
+    async def write(grants: list[dict[str, Any]]) -> None:
+        granted.extend(grants)
+
     monkeypatch.setattr(self_signup, "get_client", lambda: postgres)
     monkeypatch.setattr(self_signup, "_pg_task_posted", _no_task_posted)
+    monkeypatch.setattr(pg, "fetchval", _no_head_held)
+    monkeypatch.setattr(pg_grants, "write", write)
     monkeypatch.setattr(self_signup, "provision_account", nothing)
     monkeypatch.setattr(self_signup, "mint_token", lambda **_: "token")
     monkeypatch.setattr(self_signup, "hash_claim_code_off_loop", hashed)
@@ -549,8 +560,12 @@ async def test_the_agent_sign_up_writes_its_token_row_in_postgres(
             "ns_roles": '{"scout": "writer"}',
         }
     ]
-    # ClickHouse is sent the namespace's grant, and nothing on the moved tables.
-    assert "INSERT INTO loom.namespace_grants" in postgres.statements
+    # The namespace's grant goes to its head, and ClickHouse is sent nothing on the moved
+    # tables.
+    assert [(g["namespace"], g["subject"], g["role"]) for g in granted] == [
+        ("scout", answer.subject, "writer")
+    ]
+    assert "INSERT INTO loom.namespace_grants" not in postgres.statements
 
 
 async def test_an_agent_name_holding_a_nul_is_refused_before_any_write(
@@ -578,10 +593,19 @@ async def test_an_agent_name_holding_a_nul_is_refused_before_any_write(
 async def test_the_name_in_use_read_asks_the_token_leg_in_postgres(
     accounts: _Accounts, postgres: _Recorder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    heads: list[str] = []
+
+    async def fetchval(sql: str, *args: Any) -> bool:
+        heads.append(sql)
+        return False
+
     monkeypatch.setattr(self_signup, "_pg_task_posted", _no_task_posted)
+    monkeypatch.setattr(pg, "fetchval", fetchval)
     await self_signup.refuse_empowered(postgres, "acme", "carol@x.io")
+    # The grant and registry legs read their heads; ClickHouse reads the task plane's.
+    assert heads == [self_signup._HEADS_HELD]
     assert [q for q in postgres.statements if "AS held" in q] == [
-        self_signup._HELD_ACCOUNTS + self_signup._HELD_TASKS + self_signup._CH_TASK_EVENT_POSTED
+        self_signup._HELD_TASKS + self_signup._CH_TASK_EVENT_POSTED
     ]
     await accounts.upsert(_account(name="c", created_by="Carol@x.io"))
     with pytest.raises(Exception, match="carol@x.io"):
@@ -599,9 +623,13 @@ async def test_the_token_list_reads_its_accounts_from_postgres_and_the_rest_from
         seen.append((org, subs, admin, limit))
         return [_account()]
 
+    async def granted_namespaces(org: str, subjects: list[str], where: str) -> list[str]:
+        assert "role = 'admin'" in where
+        return ["docs"]
+
     monkeypatch.setattr(pg_service_accounts, "listed_for", listed_for)
+    monkeypatch.setattr(pg_grants, "granted_namespaces", granted_namespaces)
     postgres.answers = {
-        "FROM loom.namespace_grants FINAL": [{"namespace": "docs"}],
         "FROM loom.subject_last_seen": [{"subject": "sa:ci-1", "last_used": datetime(2026, 2, 1)}],
     }
     rows = await me_service_accounts._listed_postgres("acme", ["alice@x.io"])
@@ -609,6 +637,7 @@ async def test_the_token_list_reads_its_accounts_from_postgres_and_the_rest_from
     assert rows[0]["last_used_at"] == datetime(2026, 2, 1)
     last_used = next(q for q in postgres.statements if "subject_last_seen" in q)
     assert "subject IN {subjects:Array(String)}" in last_used
+    assert not any("namespace_grants" in q for q in postgres.statements)
 
 
 async def test_a_bot_is_read_saved_and_found_by_issuer_in_postgres(

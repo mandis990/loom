@@ -135,8 +135,15 @@ async def test_a_versioned_write_keeps_its_version_and_yields_to_a_newer_row(
 
 
 async def test_the_in_use_reads_see_a_live_grant_and_an_org_of_grants_alone(dsn: str) -> None:
+    from server.core import pg_code_repos
     from server.erasure.store import steps_pg
 
+    # The in-use read waits for the repository registry's copy, passed as at a boot.
+    await _fetch(
+        dsn,
+        "INSERT INTO loom.mode_step_passes (step, passed_at) VALUES ($1, now())",
+        pg_code_repos.STEP,
+    )
     await pg_grants.write([_grant(namespace="live"), _grant(namespace="gone", revoked_at=AT)])
     assert await steps_pg.pg_holds_namespace(ORG, "live")
     assert not await steps_pg.pg_holds_namespace(ORG, "gone")

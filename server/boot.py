@@ -655,6 +655,8 @@ def _copy_code_repos(ch: Any, unfinished: Unfinished) -> Step:
     from server.erasure.store import org_deletions
 
     return pg_code_repos.copy_step(ch, org_deletions.past_batches)
+
+
 # The grants' rows into their Postgres head (`server.core.pg_grants`), which leaves the
 # ClickHouse rows frozen.
 COPY_GRANTS = "head_copied:namespace_grants"

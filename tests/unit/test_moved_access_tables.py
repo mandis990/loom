@@ -314,7 +314,7 @@ GRANT_SITES = {
     "server/identity/app/me_callers.py::caller_admin_of": "ch_only: the head under Postgres",
     "server/identity/app/me_callers.py::caller_role_on": "ch_only: the head under Postgres",
     "server/identity/app/me_routes.py::me_sharing_summary": "ch_only: the head under Postgres",
-    "server/identity/app/me_service_accounts.py::me_service_accounts_list": "ch_only: the head under Postgres",
+    "server/identity/app/me_service_accounts.py::_listed_clickhouse": "ch_only: the head under Postgres",
     "server/identity/app/namespace.py::_my_standing": "ch_only: the head under Postgres",
     "server/identity/app/namespace.py::_clickhouse_browse": "ch_only: the head under Postgres",
     "server/identity/app/namespace.py::_pg_browse": "pg: the head",
@@ -327,6 +327,7 @@ GRANT_SITES = {
     "server/identity/store/grants.py::_pg_people": "pg: the head",
     "server/identity/store/grants.py::_pg_state": "pg: the head",
     "server/identity/store/grants.py::active_on": "ch_only: the head under Postgres",
+    "server/identity/store/grants.py::active_admin_subjects": "ch_only: the head under Postgres",
     "server/identity/store/grants.py::count_active_admins": "ch_only: the head under Postgres",
     "server/identity/store/grants.py::find_active_grant": "ch_only: the head under Postgres",
     "server/identity/store/grants.py::find_any_grant": "ch_only: the head under Postgres",
@@ -346,7 +347,6 @@ GRANT_SITES = {
     "server/identity/store/grants.py::stored_spellings": "ch_only: the head under Postgres",
     "server/identity/store/namespace_census.py::_org_probe": "mention: POSTGRES_HEADS, left out under Postgres, where pg_holds_org reads the head",
     "server/identity/store/namespace_census.py::in_use": "ch_only: the live-grant leg; pg_holds_namespace reads the head under Postgres",
-    "server/insights/store/mentor.py::granted_namespaces": "ch_only: the head under Postgres",
     "server/knowledge/store/connected_accounts.py::_clickhouse_standing": "ch_only: _PG_STANDING reads the heads under Postgres",
     "server/knowledge/store/connected_accounts.py::account_active": "pg: the heads joined (_PG_STANDING)",
     "server/knowledge/store/sources.py::lent_by": "ch_only: the head under Postgres",
@@ -381,6 +381,9 @@ BRANCHED_BY = {
         "server/knowledge/store/connected_accounts.py::account_active"
     ),
     "server/cli/cell_scim.py::_page_sql": "server/cli/cell_scim.py::_page",
+    "server/identity/app/me_service_accounts.py::_listed_clickhouse": (
+        "server/identity/app/me_service_accounts.py::me_service_accounts_list"
+    ),
     "server/identity/app/namespace.py::_clickhouse_browse": (
         "server/identity/app/namespace.py::handle_namespace_browse"
     ),

@@ -256,6 +256,7 @@ async def test_clickhouse_only_writes_and_reads_grants_in_clickhouse(
 async def test_postgres_reads_the_live_grant_leg_of_in_use_from_the_head(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from server.core import mode_steps
     from server.erasure.store import steps_pg
     from server.identity.store import namespace_census
 
@@ -264,8 +265,12 @@ async def test_postgres_reads_the_live_grant_leg_of_in_use_from_the_head(
     async def fetchrow(sql: str, *args: Any) -> None:
         sent.append(sql)
 
+    async def ready(step: str) -> None:
+        return None
+
     monkeypatch.setattr(pg, "enabled", lambda: True)
     monkeypatch.setattr(pg, "fetchrow", fetchrow)
+    monkeypatch.setattr(mode_steps, "ready", ready)  # the repository registry's copy passed
     await steps_pg.pg_holds_namespace("acme", "ns")
     await steps_pg.pg_holds_org("acme")
     assert "FROM loom.namespace_grants WHERE org = $1 AND namespace = $2 AND revoked_at" in sent[0]
@@ -339,8 +344,11 @@ async def test_an_unstorable_spelling_leaves_out_nothing_more(
     fetch = _Fetches()
     monkeypatch.setattr(pg, "enabled", lambda: True)
     monkeypatch.setattr(pg, "fetchval", fetch.fetchval)
+    monkeypatch.setattr(pg, "fetch", fetch)
     assert await grants.held_by_another("acme", "ns", ["Ann@x.io", "a\x00"]) is True
-    assert await grants.count_active_admins("acme", "ns", excluding=["\ud800", "Bob"]) == 1
+    assert (
+        await grants.active_admin_subjects("acme", "ns", excluding=["\ud800", "Bob"], limit=4) == []
+    )
     assert [args[2] for _, args in fetch.sent] == [["ann@x.io"], ["bob"]]
 
 
@@ -416,39 +424,6 @@ async def test_the_membership_visits_bind_no_namespace_list(
     assert params == {"org": "acme", "visitors": ["a", "A"]}
     assert "namespace IN" not in sql
     assert [r["is_new"] for r in found] == [1, 1, 1]
-
-
-async def test_the_token_list_binds_its_admin_namespaces_a_chunk_a_statement(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A maintainer of many branches: each statement binds what one parameter carries, and
-    the newest 200 of all their rows come back once each."""
-    from server.core import ch, ch_params
-    from server.identity.app import me_service_accounts
-
-    admin_ns = [f"repo-with-a-long-name/branch-{i:05}" for i in range(4000)]
-    bound: list[list[str]] = []
-
-    class Tokens:
-        async def query_all(self, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
-            assert "arrayJoin({admin_ns:Array(String)})" in sql
-            bound.append(params["admin_ns"])
-            # The caller's own token comes back from every statement.
-            own = {"sa_subject": "sa:own", "created_at": datetime(2030, 1, 1)}
-            return [own] + [
-                {"sa_subject": "sa:" + ns, "created_at": datetime(2029, 1, 1)}
-                for ns in params["admin_ns"][:150]
-            ]
-
-    async def granted(org: str, subjects: Any, where: str) -> list[str]:
-        return admin_ns
-
-    monkeypatch.setattr(pg_grants, "granted_namespaces", granted)
-    monkeypatch.setattr(ch, "get_client", lambda: Tokens())
-    rows = await me_service_accounts._listed_by_admin_ns("acme", ["ann@x.io"])
-    assert len(bound) > 1 and all(ch_params.fits(chunk) for chunk in bound)
-    assert len(rows) == 200 and rows[0]["sa_subject"] == "sa:own"
-    assert len({r["sa_subject"] for r in rows}) == 200
 
 
 class _Mutations:

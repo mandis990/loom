@@ -2003,7 +2003,7 @@ def test_the_failover_check_counts_the_access_heads_left_to_run(
     async def marked(org: str, erasure_id: str) -> set[str]:
         return set(PG_ONLY_STEPS) - set(_ACCESS)
 
-    async def written_after(*args: Any) -> int:
+    async def written_after(*args: Any, **kw: Any) -> int:
         asked.append(args[-1])
         return 1
 

@@ -32,7 +32,7 @@ from server.auth import (
 )
 from server.auth.delegation import Delegated
 from server.cli import cell_scim
-from server.core import grant_cache, mode_steps, pg
+from server.core import grant_cache, mode_steps, pg, pg_grants
 from server.core.ch import query_tag
 from server.identity.app import me_service_accounts, token_grants
 from server.observability import otel_probes
@@ -483,9 +483,8 @@ async def test_the_split_reads_answer_as_on_main(admin: Any, ch: Any) -> None:
     other = _account(org, "theirs", created_by="bob@x.io", namespaces=["ops"])
     for t in (token, other):
         await pg_service_accounts.upsert(t)
-    now = _now()
-    await ch.insert(
-        "loom.namespace_grants",
+    # The grant goes to its head, as every grant write does under the Postgres authority.
+    await pg_grants.write(
         [
             {
                 "org": org,
@@ -493,12 +492,9 @@ async def test_the_split_reads_answer_as_on_main(admin: Any, ch: Any) -> None:
                 "subject": person,
                 "role": "admin",
                 "granted_by": "test",
-                "granted_at": now,
-                "revoked_at": None,
-                "version": time.time_ns(),
+                "granted_at": _now(),
             }
-        ],
-        settings={"async_insert": 0},
+        ]
     )
     # The list: the caller's own token and the one naming a namespace they administer.
     listed = await me_service_accounts._listed_postgres(org, [person])

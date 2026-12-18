@@ -831,11 +831,7 @@ async def count_active_admins(org: str, namespace: str, *, ch: _CHClient | None 
     it neither keeps a namespace owned nor blocks an operator adopting an orphaned one."""
     if pg.enabled():
         return await pg_grants.count(
-            f"org = $1 AND namespace = $2 AND role = 'admin' AND {LIVE_GRANT}"
-            " AND NOT (lower(subject) = ANY($3::text[]))",
-            org,
-            namespace,
-            _excluded(excluding),
+            f"org = $1 AND namespace = $2 AND role = 'admin' AND {LIVE_GRANT}", org, namespace
         )
     ch = ch or _default_client()
     row = await ch.query_one(
@@ -861,6 +857,17 @@ async def active_admin_subjects(
     order, without those of the subjects in `excluding`, compared whatever their case,
     and without a service account's (`sa:`), which publishes nothing that needs a person.
     A pending admin request is not an admin."""
+    if pg.enabled():
+        found = await pg.fetch_rows(
+            "SELECT subject FROM loom.namespace_grants WHERE org = $1 AND namespace = $2"
+            f" AND role = 'admin' AND {LIVE_GRANT} AND NOT starts_with(lower(subject), 'sa:')"
+            " AND NOT (lower(subject) = ANY($3::text[])) ORDER BY subject LIMIT $4",
+            org,
+            namespace,
+            _excluded(excluding),
+            limit,
+        )
+        return [str(r["subject"]) for r in found]
     ch = ch or _default_client()
     live = LIVE_GRANT + " AND NOT startsWith(lower(subject), 'sa:')"
     params: dict[str, Any] = {"org": org, "ns": namespace, "n": limit}

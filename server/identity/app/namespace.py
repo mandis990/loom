@@ -25,7 +25,7 @@ from server.auth.aliases import lowered, subject_aliases
 from server.auth.claim_codes import CLAIMED_TAG
 from server.auth.grant_claims import account_change, retention_clauses_change
 from server.auth.sharing import PERSONAL_ALIAS, is_collection, is_personal
-from server.core import grant_cache, pg, pg_grants, pg_registry, request_work
+from server.core import grant_cache, pg, pg_registry, request_work
 from server.core.ch import CHClient, get_client
 from server.core.ch_params import none_of
 from server.core.cursors import decode_bound_key, encode_bound_key

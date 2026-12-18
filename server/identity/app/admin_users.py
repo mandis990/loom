@@ -58,7 +58,8 @@ async def _narrow_and_note(
     """Narrows the listing and writes the op's one row. It answers the WHERE fragment
     both halves of `_memberships` take, with its parameters, and the namespaces it hides,
     which `_pg_page` binds as one array: the fragment leaves out the restricted namespaces
-    the caller may not read and, with a namespace named, every other one. A call that names a restricted namespace the caller may read writes its
+    the caller may not read and, with a namespace named, every other one. A call that
+    names a restricted namespace the caller may read writes its
     `namespace.restricted_access` audit row here, before the read. None when the
     restricted set cannot be read, noted as `identity: restricted_unread`.
 

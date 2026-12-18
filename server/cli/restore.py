@@ -599,6 +599,8 @@ async def _shared_heads(ch: Any, store: Restored, *, live: bool, steps: list[Ste
             f"  shared copies: {enqueued} heads to publish again, {deleted} projection rows deleted"
         )
     return 0
+
+
 async def _grants_head(ch: Any, steps: list[StepTime]) -> None:
     """The grants' head is the authority whichever store went back. A Postgres restored to
     before the head's copy ended copies again the ClickHouse rows that copy left, frozen;
