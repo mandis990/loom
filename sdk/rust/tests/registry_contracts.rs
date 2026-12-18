@@ -8622,6 +8622,16 @@ fn erasure_request() {
         serde_json::from_str::<serde_json::Value>("[]").unwrap(),
         "erasure.request:ignored_args"
     );
+    assert_eq!(
+        encoded["memories_written_left"],
+        serde_json::from_str::<serde_json::Value>("[]").unwrap(),
+        "erasure.request:memories_written_left"
+    );
+    assert_eq!(
+        encoded["memories_written_left_truncated"],
+        serde_json::from_str::<serde_json::Value>("false").unwrap(),
+        "erasure.request:memories_written_left_truncated"
+    );
 }
 #[test]
 fn erasure_status() {
@@ -8717,6 +8727,16 @@ fn erasure_status() {
         encoded["sources_without_reader_truncated"],
         serde_json::from_str::<serde_json::Value>("false").unwrap(),
         "erasure.status:sources_without_reader_truncated"
+    );
+    assert_eq!(
+        encoded["memories_written_left"],
+        serde_json::from_str::<serde_json::Value>("[]").unwrap(),
+        "erasure.status:memories_written_left"
+    );
+    assert_eq!(
+        encoded["memories_written_left_truncated"],
+        serde_json::from_str::<serde_json::Value>("false").unwrap(),
+        "erasure.status:memories_written_left_truncated"
     );
     assert_eq!(
         encoded["held_skipped"],
