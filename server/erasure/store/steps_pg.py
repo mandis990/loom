@@ -3496,6 +3496,14 @@ _ACCESS_WRITES = {
 }
 
 
+def _access_writes(org: str, user_id: str, steps: set[str]) -> list[tuple[str, str]]:
+    """The statements of `_ACCESS_WRITES` whose step is in `steps`, each with what `$2`
+    binds for the user."""
+    principal = "user:" + user_id
+    values = {"principal": principal, "personal": personal_name(org, principal)}
+    return [(sql, values[bind]) for step, (sql, bind) in _ACCESS_WRITES.items() if step in steps]
+
+
 async def pg_written_after(
     org: str,
     scope_type: str,
@@ -3552,13 +3560,7 @@ async def pg_written_after(
             jobs.NAMESPACE_ENQUEUED_AFTER if scope_type == "namespace" else jobs.USER_ENQUEUED_AFTER
         )
         counted.append(f"({enqueued})")
-    access: list[tuple[str, str]] = []
-    if scope_type != "namespace":
-        principal = "user:" + str(scope_value)
-        values = {"principal": principal, "personal": personal_name(org, principal)}
-        access = [
-            (sql, values[bind]) for step, (sql, bind) in _ACCESS_WRITES.items() if step in steps
-        ]
+    access = [] if scope_type == "namespace" else _access_writes(org, str(scope_value), steps)
     if not held:
         counted, access = [], []  # no row holds what Postgres cannot store
     drafts = scope_type != "namespace" and "pg_learnings.delete" in steps

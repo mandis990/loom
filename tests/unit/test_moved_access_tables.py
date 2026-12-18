@@ -137,8 +137,8 @@ SITES = {
     "server/erasure/store/retention_recalc.py::due": "patch: the pass runs again; beside org_retention and retention_restamps",
     "server/erasure/store/retention_restamp.py::pending": "patch: the pass runs again; beside org_retention and retention_restamps",
     "server/erasure/store/stamped.py::owner_steps": "mention: the erasure census's step tables",
+    "server/erasure/store/steps_pg.py::_access_writes": "pg: the failover check's count of later access writes",
     "server/erasure/store/steps_pg.py::pg_holds_org": "pg: org_in_use's Postgres leg",
-    "server/erasure/store/steps_pg.py::pg_written_after": "pg: the failover check's count of later writes",
     "server/erasure/store/steps_principals.py::collections_created_by": "ch_only: the directory leg, skipped under Postgres, where it reads the tree alone",
     "server/erasure/store/steps_principals.py::forget_collection_owner_by_user": "ch_only: the directory leg, skipped under Postgres, where it rewrites the tree alone",
     "server/erasure/store/steps_principals.py::retire_personal_collection_by_user": "ch_only: the head's writer or reader under Postgres",
@@ -294,14 +294,15 @@ GRANT_SITES = {
     "server/core/pg_grants.py::granted_namespaces": "pg: the head's own statements",
     "server/core/pg_grants.py::page": "copy: the boot copy",
     "server/core/pg_grants.py::put": "pg: the head's own statements",
+    "server/erasure/app/ledger_reads.py::pg_answered_tables": "mention: PG_IN_USE_STATE, the legs in_use leaves out under Postgres",
     "server/erasure/app/org_delete.py::_pg_batches": "pg: org deletion's Postgres batches",
     "server/erasure/app/storage_clear.py::_deleted_tables": "mention: the erasure census's step tables",
     "server/erasure/store/census.py::classified_tables": "mention: the erasure census's step tables",
     "server/erasure/store/org_scope.py::pg_counts": "pg: org deletion's Postgres counts",
     "server/erasure/store/stamped.py::owner_steps": "mention: the erasure census's step tables",
+    "server/erasure/store/steps_pg.py::_access_writes": "pg: the failover check's count of later access writes",
     "server/erasure/store/steps_pg.py::pg_holds_namespace": "pg: in_use's Postgres leg",
     "server/erasure/store/steps_pg.py::pg_holds_org": "pg: org_in_use's Postgres leg",
-    "server/erasure/store/steps_pg.py::pg_written_after": "pg: the failover check's count of later writes",
     "server/erasure/store/steps_principals.py::delete_grant_rows_of_user": "copy: a user erasure's delete, of the copy's frozen rows too under Postgres",
     "server/identity/app/account_admin.py::_carry_revoked": "ch_only: the head under Postgres",
     "server/identity/app/account_admin.py::_grants_under": "ch_only: the head under Postgres",
@@ -346,7 +347,7 @@ GRANT_SITES = {
     "server/identity/store/grants.py::rows_granted_by": "ch_only: the head under Postgres",
     "server/identity/store/grants.py::stored_spellings": "ch_only: the head under Postgres",
     "server/identity/store/namespace_census.py::_org_probe": "mention: POSTGRES_HEADS, left out under Postgres, where pg_holds_org reads the head",
-    "server/identity/store/namespace_census.py::in_use": "ch_only: the live-grant leg; pg_holds_namespace reads the head under Postgres",
+    "server/identity/store/namespace_census.py::in_use": "ch_only: the live-grant leg, left out under Postgres (pg_answered_tables), where pg_holds_namespace reads the head",
     "server/knowledge/store/connected_accounts.py::_clickhouse_standing": "ch_only: _PG_STANDING reads the heads under Postgres",
     "server/knowledge/store/connected_accounts.py::account_active": "pg: the heads joined (_PG_STANDING)",
     "server/knowledge/store/sources.py::lent_by": "ch_only: the head under Postgres",
@@ -399,6 +400,9 @@ BRANCHED_BY = {
     "server/observability/budget.py::spend_sql": "server/observability/budget.py::_read",
     "server/erasure/store/steps_principals.py::retire_personal_collection_by_user": (
         "server/erasure/app/saga_steps.py::_step_retire_personal_collection_by_user"
+    ),
+    "server/identity/store/namespace_census.py::in_use": (
+        "server/erasure/app/ledger_reads.py::pg_answered_tables"
     ),
 }
 

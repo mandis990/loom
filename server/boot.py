@@ -766,6 +766,7 @@ MODE_STEPS: dict[str, Callable[[Any, Unfinished], Step | Split]] = {
     # Every namespace's and embedding space's calibration; the ClickHouse tables are kept.
     "table_copied:namespace_calibration_result": _namespace_calibrations,
     "table_copied:embedder_calibration": _embedder_calibrations,
+    COPY_GRANTS: _copy_grants,
     # Each source name's, push setup's and mirror's newest row; the ClickHouse rows stay.
     "heads_copied:knowledge_sources": _knowledge_sources,
     "heads_copied:knowledge_source_push": _knowledge_source_push,
@@ -773,7 +774,6 @@ MODE_STEPS: dict[str, Callable[[Any, Unfinished], Step | Split]] = {
     # The shared copies' heads from loom.shared, then loom.shared rebuilt unpartitioned.
     "shared_copy": _shared_copy,
     "shared_unpartition": _shared_unpartition,
-    COPY_GRANTS: _copy_grants,
 }
 
 
