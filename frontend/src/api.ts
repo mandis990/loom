@@ -222,6 +222,10 @@ export interface WhoAmI {
   /** The token carries a `creator` and acts within that account's live grants; absent from
    *  an older replica. */
   delegated?: boolean;
+  /** The server admits the token in its own org past the namespaces its claim names and its
+   *  grants: an org or platform admin's reach, or a `*` claim (`readsOrg`); absent from an
+   *  older replica. */
+  reads_org?: boolean;
   kid?: string;
   exp?: number;
   iat?: number;
