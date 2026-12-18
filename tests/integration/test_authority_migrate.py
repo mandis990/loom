@@ -30,7 +30,7 @@ from typing import Any
 import pytest
 
 from server.cli import authority_mover as mover
-from server.core import authority_copy, pg, pg_profile
+from server.core import authority_copy, pg, pg_mirrors, pg_profile
 from server.core import ch as ch_core
 from server.knowledge.api.models_knowledge import KnowledgeAddInput, KnowledgeDeleteInput
 from server.knowledge.app.writes import handle_knowledge_add, handle_knowledge_delete
@@ -117,6 +117,9 @@ async def stores(
         "retention_documents_days": 0,
     }.items():
         monkeypatch.setattr(settings, setting, value)
+    # `wire()` registers no mirror under the ClickHouse authority, whatever the job's
+    # LOOM_STORAGE_AUTHORITY wired.
+    monkeypatch.setattr(pg_mirrors, "_mirrors", {})
     await pg.close_pool()
     ch = ch_core.CHClient()
     monkeypatch.setattr(ch_core, "_ch", ch)
