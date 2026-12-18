@@ -11,8 +11,13 @@ from pathlib import Path
 import pytest
 
 from server.erasure.store.census import namespace_tables
-from server.erasure.store.steps_pg import PG_IN_USE_FROZEN, PG_IN_USE_LIVE, PG_IN_USE_TABLES
-from server.identity.store.namespace_census import STATE_TABLES
+from server.erasure.store.steps_pg import (
+    PG_IN_USE_FROZEN,
+    PG_IN_USE_LIVE,
+    PG_IN_USE_STATE,
+    PG_IN_USE_TABLES,
+)
+from server.identity.store.namespace_census import POSTGRES_HEADS, STATE_TABLES
 from tests.unit._pg_tables import migrated_sql
 from tests.unit.test_migrations_additive import _without_comments
 
@@ -318,7 +323,7 @@ def test_the_in_use_check_reads_no_org_admin_row() -> None:
 
 def test_every_postgres_table_keyed_by_namespace_is_read_or_exempt() -> None:
     keyed = _keyed_by_name(migrated_sql())
-    read = set(PG_IN_USE_TABLES) | set(PG_IN_USE_LIVE)
+    read = set(PG_IN_USE_TABLES) | set(PG_IN_USE_LIVE) | set(PG_IN_USE_STATE)
     missing = keyed - read - set(PG_EXEMPT)
     assert not (read & set(PG_EXEMPT)), "a table is both read and exempt"
     assert not missing, f"read by the in-use check, or exempt with a reason: {sorted(missing)}"
@@ -330,6 +335,7 @@ def test_each_postgres_head_the_check_reads_stands_in_for_a_state_table() -> Non
     `pg_holds_namespace` reads its live rows from (`ledger_reads.pg_answered_tables`)."""
     assert set(PG_IN_USE_LIVE) <= set(STATE_TABLES)
     assert not set(PG_IN_USE_LIVE) & set(PG_IN_USE_TABLES)
+    assert set(PG_IN_USE_STATE) == POSTGRES_HEADS <= set(STATE_TABLES)
 
 
 def test_each_frozen_table_the_check_leaves_out_is_read_in_postgres() -> None:

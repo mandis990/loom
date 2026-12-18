@@ -6561,7 +6561,7 @@ before.
      process of N serves, its boot runs each step `boot.MODE_STEPS` names that has not
      passed, and N's CLI refuses a command that runs an erasure saga until every one has
      ([how a table moves](storage-layout.md#how-a-table-moves)); `loom migrate` run before
-     the start runs them first. N names these thirty-three steps:
+     the start runs them first. N names these thirty-four steps:
      `queue_carried:delete_version_checks`, which carries the owed delete_version checks
      into Postgres jobs (rule 323), `run_claims_copied`, which copies the run id claims
      (rule 343), `tasks_copied`, which copies the live tasks and empties the lease KeeperMap
@@ -6597,16 +6597,17 @@ before.
      `queue_carried:code_coverage_watches`, which copies the live undelivered coverage
      watches (rule 435), `table_copied:namespace_calibration_result` and
      `table_copied:embedder_calibration`, which copy the similarity calibrations and keep
-     the ClickHouse tables (rule 446), `heads_copied:knowledge_sources`,
-     `heads_copied:knowledge_source_push` and `heads_copied:knowledge_mirrors`, the
-     document-source registry's copies (rule 454), and `shared_copy` and
-     `shared_unpartition`, which copy each shared copy's newest `loom.shared` row into its
-     Postgres head, then rebuild `loom.shared` without its partition key. A step may be
-     added only by a release whose upgrade is a full stop: a process of the build before it
-     would run sagas while the step copies. N is the first release after 1.4, whose upgrade
-     is a full stop, so no N-1 process runs beside N's first boot. Under the ClickHouse
-     authority N runs no step and reads no record. A rollback is the full stop's restore;
-     N-1 ignores the table.
+     the ClickHouse tables (rule 446), `head_copied:namespace_grants`, which copies the
+     namespace grants into their Postgres head and leaves the ClickHouse rows frozen
+     (rule 455), `heads_copied:knowledge_sources`, `heads_copied:knowledge_source_push` and
+     `heads_copied:knowledge_mirrors`, the document-source registry's copies (rule 454), and
+     `shared_copy` and `shared_unpartition`, which copy each shared copy's newest
+     `loom.shared` row into its Postgres head, then rebuild `loom.shared` without its
+     partition key. A step may be added only by a release whose upgrade is a full stop: a
+     process of the build before it would run sagas while the step copies. N is the first
+     release after 1.4, whose upgrade is a full stop, so no N-1 process runs beside N's
+     first boot. Under the ClickHouse authority N runs no step and reads no record. A
+     rollback is the full stop's restore; N-1 ignores the table.
      `tests/unit/test_mode_steps.py` and `tests/integration/test_mode_steps_pg.py` check the
      steps and the gate; the mixed-version gate does not check this rule.
 
@@ -9279,6 +9280,28 @@ before.
      `tests/unit/test_knowledge_sources_ch_path.py` and
      `tests/integration/test_knowledge_sources_pg.py` check the paths; the mixed-version
      gate does not check this rule.
+455. **Namespace grants in Postgres** (`loom.namespace_grants`, Postgres migration
+     `103_namespace_grants.sql`): under the Postgres authority N reads and writes every
+     grant row in the Postgres head, each write in the transaction that moves the org's
+     grants generation (rule 348). The first boot of N copies ClickHouse's rows into the
+     head once, revoked and pending ones too; a row whose subject Postgres cannot store is
+     left out and logged, which closes the access it gave. The ClickHouse rows stay, frozen:
+     no statement of N reads or writes them but that copy, an org's deletion and a user
+     erasure, which deletes the rows naming the user as subject or issuer there too. A
+     Postgres restored to a point before the copy ended has no record of it, and
+     `loom reconcile` (or the next boot) copies the frozen rows again, so the grants come
+     back as they were at the copy, less what an erasure deleted since; a ClickHouse restore
+     needs nothing, since nothing else reads them. A user erasure erases the head and the
+     registry's personal and collection rows (rule 445) in Postgres steps of their own,
+     `pg_grants.revoke`, `pg_personal.retire` and `pg_collections.forget_owner`, each
+     marking itself in `erasure_ledger.pg_steps`, and takes the user off the frozen rows and
+     the invitations in the ClickHouse step `grants.revoke` and off the collection tree in
+     `collections.forget_owner`; `personal.retire` has no ClickHouse half under Postgres.
+     `loom reconcile` runs only the restored store's steps again. N-1 reads and writes the
+     ClickHouse table; N is part of the full stop after 1.4, so no N-1 process serves beside
+     it. Under the ClickHouse authority N reads and writes the table as N-1. A rollback is
+     the full stop's restore of both stores. The mixed-version gate does not check this
+     rule.
 
 ## What checks them
 

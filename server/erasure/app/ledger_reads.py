@@ -39,11 +39,12 @@ def pg_answered_tables() -> frozenset[str]:
     """The census and state tables Postgres answers for in the in-use check under the
     Postgres authority (`pg_holds_namespace` reads their rows there), so the ClickHouse
     check leaves them out: the heads of `steps_pg.PG_IN_USE_LIVE`, whose mirrors' read would
-    wait on the org's deliveries, and the tables of `steps_pg.PG_IN_USE_FROZEN`, whose
-    ClickHouse rows are stale. None under ClickHouse-only."""
+    wait on the org's deliveries, and the tables of `steps_pg.PG_IN_USE_FROZEN` and
+    `steps_pg.PG_IN_USE_STATE`, whose ClickHouse rows are stale. None under
+    ClickHouse-only."""
     if not pg.enabled():
         return frozenset()
-    return frozenset(steps_pg.PG_IN_USE_LIVE) | steps_pg.PG_IN_USE_FROZEN
+    return steps_pg.PG_IN_USE_FROZEN.union(steps_pg.PG_IN_USE_LIVE, steps_pg.PG_IN_USE_STATE)
 
 
 async def pg_holds_org(org: str) -> bool:
